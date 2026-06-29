@@ -1,0 +1,76 @@
+# FAQ & Troubleshooting
+
+Symptom → cause → fix. For the full behavior reference, see
+[Overview & Enable](Overview-and-Enable) and [Safety Model](Safety-Model).
+
+## "I enabled Cooperative Steering but nothing happens"
+
+The enable flag is read **once at car-init**, and the toggle is offroad-gated. The most common causes:
+
+- **The flag hasn't latched.** Toggle it offroad, then do a full **ignition / drive cycle** (Park → off
+  → Drive) so car-init re-reads it. It does not take effect live mid-drive.
+- **Confirm it actually set.** If you have telemetry, check that `carParamsSP.flags & 2` is set. If not,
+  VTB is not active and your torque behaves as plain steer-override/disengage, not a bounded nudge.
+- **Wrong car / brand.** The feature is Tesla-only and brand-guarded (`CP.brand == 'tesla'`); setting
+  the param on a non-Tesla does nothing.
+- **AGNOS too old.** You need **AGNOS ≥ 18.4** on the comma 3X.
+
+## "It disengaged when I nudged firmly"
+
+**Expected.** A sustained firm nudge usually trips the EPS hands-on path (`hands_on_level ≥ 3`) around
+~2.5 Nm — well below the 5.0 Nm hard-yank threshold — and a *fast* flick can trip the EAC angle-rate
+fault at any torque. Both are latched disengages, not a smooth decay. Re-engage and use a lighter,
+slower input. See [Safety Model](Safety-Model).
+
+## "Full-screen TAKE CONTROL IMMEDIATELY alert + siren"
+
+That's `controlsMismatchLateral` — openpilot thought lateral was engaged but the panda didn't grant /
+revoked it. With the finger-count fix in place this should not happen; if it does:
+
+- **Set the MADS finger count** (`TeslaInfotainmentMadsToggleFingers`, default 5) and do an
+  **offroad → onroad cycle** so both openpilot and the panda re-key to the same count.
+- Confirm you're on a build that includes the finger-count fix (both sides use `>= N`, the count is
+  threaded via `safetyParam`). See [MADS Finger Engagement](MADS-Finger-Engagement).
+- Treat any storm as an abort: take the wheel and stop; don't keep driving through it.
+
+## "There's no chime when it engages"
+
+**Normal.** VTB has no engage/override chime or on-screen alert of its own. The only sound you may hear
+is the generic disengage tone if lateral fully drops (brake, both-pedals gesture, or a hard
+steer-disengage). Silence is not "not engaged."
+
+## "The wheel feels too strong at low speed"
+
+**Expected — low speed is maximum authority.** Speed is floored at 1 m/s in the torque-to-angle mapping,
+so the same effort produces the largest wheel motion of any speed; authority then falls ≈ 1/v² as you
+speed up. Start with the smallest perceptible nudge and build gradually. See
+[Overview & Enable](Overview-and-Enable).
+
+## "How do I see the actual blended steering angle?"
+
+The post-blend commanded angle that lands on CAN is **not on the cereal bus** (`CoopSteeringDataSP` is
+an internal namedtuple, never serialized). To see the true delivered angle, decode the Tesla CAN
+steering-control message (`DAS_steeringControl`, 0x488) with cabana / the DBC. Useful cereal signals you
+*can* watch (replay offline, never with a polling logger on a moving car):
+
+| Signal | What it tells you |
+| --- | --- |
+| `carState.steeringTorque` | Driver torque — the VTB input. |
+| `carState.steeringAngleDeg` | Measured wheel angle. |
+| `carState.vEgo` | Speed — drives the 1/v² stiffening. |
+| `carControl.actuators.steeringAngleDeg` | Angle controlsd requested (pre-blend). |
+| `carControl.latActive` | Lateral-active gate (the field that gates VTB). |
+| `carParamsSP.flags` | `& 2` = cooperative-steering enabled. |
+| `pandaStates[0].controlsAllowed` / `controlsAllowedLateral` | Panda's grant (10 Hz — it lags the 100 Hz traces ~100 ms+). |
+
+## "How do I tune the inertia constant J?"
+
+Fit it offline from a drive with enough hands-off wheel acceleration (twisty roads / lane changes), then
+set `TeslaCoopSteeringInertiaJ`. Note the inertia term is **shadow-only** — it's logged, not applied —
+so changing J changes the logged telemetry, not how the car steers. See
+[Inertia-Comp & Tuning](Inertia-Comp-and-Tuning).
+
+## "Does pressing the gas disengage?"
+
+No — `longitudinal_allowed_on_gas` is set, so a tap on the accelerator keeps ACC alive (the integrator
+freezes and resumes on lift-off). **Brake still disengages.** See [Safety Model](Safety-Model).
