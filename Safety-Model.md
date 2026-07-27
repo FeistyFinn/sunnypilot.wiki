@@ -57,7 +57,15 @@ blends, gas blends — **brake still disengages.**
   gas-override gate is a one-time init flag, so a boolean is sufficient. Net: one fewer independent
   RX-checked message and one fewer signal to validate, same behavioral envelope. (`DI_systemStatus`
   remains in the DBC and is still parsed for gear/shifter.)
-- **Added the 5.0 Nm torsion-bar disengage path** and a MISRA C:2012 fix to its decode.
+- **Added the 5.0 Nm torsion-bar disengage path** and a MISRA C:2012 fix to its decode. It only *adds* a
+  disengage trigger to the OR-chain, so the set of states in which lateral stays engaged is a **strict
+  subset** of upstream's — strictly safer, and trivially defensible.
+- **Narrowed the valid steering-control-type allow-list** to NONE + ANGLE_CONTROL only. Base coop TXes
+  only angle control (`DAS_steeringControl`), so dropping LKAS-style TX from the allow-list removes an
+  unused, unbounded TX path — strictly fewer allowed TX types, and *required by* coop's pure-angle design.
+- **`autopark → summon` rename** + broadened stock-steering detection (`!= NONE`), so
+  Autopilot-enabled / autopark states don't spuriously disengage. Loosens no bound. (Contributed by Amy
+  Jeanes; lands as its own PR.)
 
 ## Test coverage
 
@@ -71,6 +79,8 @@ Guaranteed by `opendbc/safety/tests/test_tesla.py`:
 - **`test_no_disengage_on_gas`** — controls and longitudinal stay allowed after a gas press above
   threshold.
 - **`test_prevent_reverse`** — the accel bounds (2.0 / −3.48 / 0.0) and reverse-prevention.
+- **`test_autopark_summon_while_enabled` / `test_autopark_summon_behavior`** — the summon-active TX block
+  and the autopark / Autopilot-enabled states (the `autopark → summon` change above).
 
 Run the safety suite (and the algorithm suite) from inside the submodule before driving a changed build:
 

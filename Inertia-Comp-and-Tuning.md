@@ -62,11 +62,11 @@ fit mirrors the live discretization (`DT_LAT_CTRL` cadence and the same first-or
 so the identified `J` transfers 1:1 to the live term. Run it against a downloaded route:
 
 ```bash
-python tools/sunnypilot/vtb/fit_steer_inertia.py --routes <dongleId>/<route>
+python openpilot/tools/sunnypilot/vtb/fit_steer_inertia.py --routes <dongleId>/<route>
 ```
 
 If a drive lacks enough high-α excitation, the fit falls back to the default and the diagnostics say so.
-Companion tools under `tools/sunnypilot/vtb/` analyze the shadow telemetry (`analyze_shadow.py`) and the
+Companion tools under `openpilot/tools/sunnypilot/vtb/` analyze the shadow telemetry (`analyze_shadow.py`) and the
 fit quality against the literature band.
 
 ## Tuning the cooperative-steering knobs

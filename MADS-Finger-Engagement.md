@@ -8,12 +8,19 @@ desync fix that eliminated the "TAKE CONTROL IMMEDIATELY" storms.
 
 Tap the Tesla infotainment touchscreen with **N simultaneous fingers** to toggle MADS lateral
 engagement. The number of touch points is decoded from the infotainment multi-touch signal on CAN and
-compared against a configured threshold. The count is configurable: **3, 4, or 5 fingers** (default
-5 — a high count avoids accidental toggles from map-zoom or climate gestures).
+compared against a configured threshold. The setting is a four-way choice: **Off, 3 Finger, 4 Finger,
+or 5 Finger** (default 5 — a high count avoids accidental toggles from map-zoom or climate gestures).
+**Off** disables the gesture entirely.
 
-Set it at **Settings → Vehicle → (Tesla) → MADS Toggle Touch Points** (offroad-gated), which writes the
-`TeslaInfotainmentMadsToggleFingers` param. Like the coop-steering toggle, the count is read at car-init,
-so a change re-keys on the **next offroad → onroad cycle** (a Park→Drive / ignition cycle), not live.
+Set it at **Settings → Vehicle → (Tesla) → MADS Screen Button** (offroad-gated), a four-way button
+picker that writes the `TeslaMadsScreenButton` param. The setting only appears on cars wired with the
+deprecated Tesla harness, i.e. when `TeslaFlagsSP.HAS_VEHICLE_BUS` is set — the multi-touch signal only
+exists on the VEHICLE bus.
+
+**The param stores an enum ordinal, not a finger count.** `MadsScreenButtonType` is `0` = Off,
+`1` = 3 Finger, `2` = 4 Finger, `3` = 5 Finger, so the **default value `3` means a FIVE-finger press**,
+not a three-finger one. Like the coop-steering toggle, the setting is read at car-init, so a change
+re-keys on the **next offroad → onroad cycle** (a Park→Drive / ignition cycle), not live.
 
 ## The bug: a finger-count desync
 
@@ -45,27 +52,35 @@ IMMEDIATELY"** alert + siren. On a noisy multi-touch signal these fired as repea
 
 Two changes make both layers read the *same* noisy count with the *same* rule:
 
-1. **Threaded finger count.** `TeslaInfotainmentMadsToggleFingers` is written into **both**
-   `CP_SP.flags` (read by the openpilot carstate side) and `CP_SP.safetyParam` (threaded to the panda)
-   using a two-bit encoding, so the panda uses the configured count instead of a hardcoded 3:
+1. **Threaded finger count.** `TeslaMadsScreenButton` is written into **both** `CP_SP.flags` (read by
+   the openpilot carstate side) and `CP_SP.safetyParam` (threaded to the panda) as **three independent
+   flags** — one per count — so the panda uses the configured count instead of a hardcoded 3:
 
-   | Fingers | `TeslaFlagsSP` (openpilot) | `TeslaSafetyFlagsSP` (panda `safetyParam`) |
+   | Setting | `TeslaFlagsSP` (openpilot) | `TeslaSafetyFlagsSP` (panda `safetyParam`) |
    | --- | --- | --- |
-   | 3 (legacy) | both bits clear | both bits clear |
-   | 4 | `MADS_TOGGLE_FINGERS_4` (8) | `MADS_TOGGLE_FINGERS_4` (2) |
-   | 5 | `MADS_TOGGLE_FINGERS_5` (16) | `MADS_TOGGLE_FINGERS_5` (4) |
+   | Off (`0`) | none set | none set |
+   | 3 Finger (`1`) | `MADS_SCREEN_BUTTON_3_FINGER` (4) | `MADS_SCREEN_BUTTON_3_FINGER` (2) |
+   | 4 Finger (`2`) | `MADS_SCREEN_BUTTON_4_FINGER` (8) | `MADS_SCREEN_BUTTON_4_FINGER` (4) |
+   | 5 Finger (`3`, default) | `MADS_SCREEN_BUTTON_5_FINGER` (16) | `MADS_SCREEN_BUTTON_5_FINGER` (8) |
+
+   *No bit set* is not "fall back to 3" — it encodes **Off**, and the panda then holds the MADS button
+   `UNAVAILABLE` so no screen tap can toggle lateral.
 
 2. **`>= N` comparison on both sides.** Both the openpilot gesture decode and the panda touch-point
    grant use a *greater-than-or-equal* threshold instead of equality, so a tap that momentarily reports
    N+1 still counts as an N-finger toggle. Because both sides read the same noisy count with the same
    `>= N` rule, the desync window closes.
 
+   The configured count is therefore a **floor, not an exact match**: 3 Finger also engages on 4- and
+   5-finger gestures (map zoom, climate swipes), while 5 Finger leaves 3- and 4-finger taps inert. This
+   is a deliberate divergence from upstream sunnypilot, which matches `== N`.
+
 The net effect: 4- and 5-finger toggles engage cleanly (typically ~30–80 ms grant latency) and below-N
 taps are inert, with no mismatch storms.
 
 ## Grant / storm / timeout semantics
 
-The offline tooling (`tools/sunnypilot/vtb/`) shares one MADS state machine (`mads_events.py`) between
+The offline tooling (`openpilot/tools/sunnypilot/vtb/`) shares one MADS state machine (`mads_events.py`) between
 the live watcher and the offline transcriber, so the event vocabulary is consistent:
 
 - **`mads_grant`** — `controlsAllowedLateral` rose after an engage request. The latency from request to

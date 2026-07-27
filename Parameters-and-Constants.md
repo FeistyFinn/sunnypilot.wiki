@@ -11,7 +11,7 @@ Set via the UI (Settings → Vehicle → Tesla) or directly with
 | Param | Type | Default | Gating | Effect |
 | --- | --- | --- | --- | --- |
 | `TeslaCoopSteering` | bool | `0` | offroad-only toggle | Master enable. Sets `CP_SP.flags COOP_STEERING` (bit 2) at car-init. |
-| `TeslaInfotainmentMadsToggleFingers` | int (3 / 4 / 5) | `5` | offroad-only toggle | MADS infotainment-tap finger count. Threaded to both `CP_SP.flags` and `CP_SP.safetyParam` (see [MADS](MADS-Finger-Engagement)). |
+| `TeslaMadsScreenButton` | int enum (0 / 1 / 2 / 3) | `3` — which is **5 fingers** | offroad-only, only shown when `HAS_VEHICLE_BUS` is set | MADS screen-button gesture. Holds a `MadsScreenButtonType` **ordinal, not a finger count**: `0` = Off, `1` = 3 Finger, `2` = 4 Finger, `3` = 5 Finger. Stored `PERSISTENT \| BACKUP`. Threaded to both `CP_SP.flags` and `CP_SP.safetyParam` (see [MADS](MADS-Finger-Engagement)). |
 | `TeslaCoopSteeringInertiaJ` | float | `0.0` → module default `0.08` | param only | Scales the **logged** inertia feed-forward only (**shadow-only, never steers**). Hard-clamped to `0.15`. See [Inertia-Comp & Tuning](Inertia-Comp-and-Tuning). |
 
 All are read **once at car-init**, so changes take effect on the next ignition / drive cycle, not live.
@@ -43,29 +43,40 @@ All are read **once at car-init**, so changes take effect on the next ignition /
 | --- | --- | --- |
 | 1 | `HAS_VEHICLE_BUS` | Infotainment multi-touch present on the VEHICLE bus (deprecated harness). |
 | 2 | `COOP_STEERING` | Cooperative steering master enable. |
-| 4 | *(retired)* | Was `COOP_STEERING_INERTIA_COMP`; inertia FF is now shadow-only. **Do not reuse.** |
-| 8 | `MADS_TOGGLE_FINGERS_4` | MADS finger count = 4 (two-bit encoding with bit 16). |
-| 16 | `MADS_TOGGLE_FINGERS_5` | MADS finger count = 5. |
+| 4 | `MADS_SCREEN_BUTTON_3_FINGER` | MADS screen button armed with a 3-touch-point floor. |
+| 8 | `MADS_SCREEN_BUTTON_4_FINGER` | MADS screen button armed with a 4-touch-point floor. |
+| 16 | `MADS_SCREEN_BUTTON_5_FINGER` | MADS screen button armed with a 5-touch-point floor. |
 | 32 | *(retired)* | Earlier inertia-mode bit. **Do not reuse.** |
+
+Bit 4 briefly held the retired `COOP_STEERING_INERTIA_COMP` and was marked "do not reuse"; that is
+superseded — it is **deliberately reclaimed** for `MADS_SCREEN_BUTTON_3_FINGER`. Safe because
+`TeslaFlagsSP` is recomputed from params at car-init and never persisted, so the only cost is reading
+older logs.
 
 ### `TeslaSafetyFlagsSP` (`CP_SP.safetyParam`, threaded to panda)
 
 | Bit value | Name | Meaning |
 | --- | --- | --- |
 | 1 | `HAS_VEHICLE_BUS` | Mirrors the openpilot flag. |
-| 2 | `MADS_TOGGLE_FINGERS_4` | Panda MADS finger count = 4. |
-| 4 | `MADS_TOGGLE_FINGERS_5` | Panda MADS finger count = 5. |
+| 2 | `MADS_SCREEN_BUTTON_3_FINGER` | Panda MADS touch-point floor = 3. |
+| 4 | `MADS_SCREEN_BUTTON_4_FINGER` | Panda MADS touch-point floor = 4. |
+| 8 | `MADS_SCREEN_BUTTON_5_FINGER` | Panda MADS touch-point floor = 5. |
 
-### MADS finger-count encoding
+### MADS screen-button encoding
 
-| Fingers | `TeslaFlagsSP` bits | `TeslaSafetyFlagsSP` bits |
+| `TeslaMadsScreenButton` | `TeslaFlagsSP` bits | `TeslaSafetyFlagsSP` bits |
 | --- | --- | --- |
-| 3 (legacy) | both clear | both clear |
-| 4 | `MADS_TOGGLE_FINGERS_4` (8) | `MADS_TOGGLE_FINGERS_4` (2) |
-| 5 | `MADS_TOGGLE_FINGERS_5` (16) | `MADS_TOGGLE_FINGERS_5` (4) |
+| `0` — Off | none set | none set |
+| `1` — 3 Finger | `MADS_SCREEN_BUTTON_3_FINGER` (4) | `MADS_SCREEN_BUTTON_3_FINGER` (2) |
+| `2` — 4 Finger | `MADS_SCREEN_BUTTON_4_FINGER` (8) | `MADS_SCREEN_BUTTON_4_FINGER` (4) |
+| `3` — 5 Finger (default) | `MADS_SCREEN_BUTTON_5_FINGER` (16) | `MADS_SCREEN_BUTTON_5_FINGER` (8) |
+
+These are **three independent flags, not a two-bit count**, and *no bit set* is meaningful: it encodes
+**Off**, and the panda then holds the MADS button `UNAVAILABLE` (the gesture is disabled entirely).
 
 Both openpilot and the panda compare the (noisy) reported touch count with `>= N`, so they never desync.
-See [MADS Finger Engagement](MADS-Finger-Engagement).
+The configured count is a **floor**, not an exact match. See
+[MADS Finger Engagement](MADS-Finger-Engagement).
 
 ## Panda safety limits (`tesla.h`)
 

@@ -27,8 +27,9 @@ slower input. See [Safety Model](Safety-Model).
 That's `controlsMismatchLateral` — openpilot thought lateral was engaged but the panda didn't grant /
 revoked it. With the finger-count fix in place this should not happen; if it does:
 
-- **Set the MADS finger count** (`TeslaInfotainmentMadsToggleFingers`, default 5) and do an
-  **offroad → onroad cycle** so both openpilot and the panda re-key to the same count.
+- **Set the MADS screen button** (`TeslaMadsScreenButton`, default `3` — which is the **5-finger**
+  setting, since the param stores an enum ordinal, not a finger count) and do an **offroad → onroad
+  cycle** so both openpilot and the panda re-key to the same count.
 - Confirm you're on a build that includes the finger-count fix (both sides use `>= N`, the count is
   threaded via `safetyParam`). See [MADS Finger Engagement](MADS-Finger-Engagement).
 - Treat any storm as an abort: take the wheel and stop; don't keep driving through it.
