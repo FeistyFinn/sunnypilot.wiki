@@ -13,7 +13,8 @@ The enable flag is read **once at car-init**, and the toggle is offroad-gated. T
   VTB is not active and your torque behaves as plain steer-override/disengage, not a bounded nudge.
 - **Wrong car / brand.** The feature is Tesla-only and brand-guarded (`CP.brand == 'tesla'`); setting
   the param on a non-Tesla does nothing.
-- **AGNOS too old.** You need **AGNOS ≥ 18.4** on the comma 3X.
+- **AGNOS too old.** This build needs **AGNOS 20.6**. An older device shows an update prompt at boot and
+  does not start openpilot until the OS is updated.
 
 ## "It disengaged when I nudged firmly"
 
@@ -27,8 +28,8 @@ slower input. See [Safety Model](Safety-Model).
 That's `controlsMismatchLateral` — openpilot thought lateral was engaged but the panda didn't grant /
 revoked it. With the finger-count fix in place this should not happen; if it does:
 
-- **Set the MADS screen button** (`TeslaMadsScreenButton`, default `3` — which is the **5-finger**
-  setting, since the param stores an enum ordinal, not a finger count) and do an **offroad → onroad
+- **Set the MADS screen button** (`TeslaMadsScreenButton`, default `0` = Off; write `3` for the
+  **5-finger** setting, since the param stores an enum ordinal, not a finger count) and do an **offroad → onroad
   cycle** so both openpilot and the panda re-key to the same count.
 - Confirm you're on a build that includes the finger-count fix (both sides use `>= N`, the count is
   threaded via `safetyParam`). See [MADS Finger Engagement](MADS-Finger-Engagement).
@@ -75,3 +76,11 @@ so changing J changes the logged telemetry, not how the car steers. See
 
 No — `longitudinal_allowed_on_gas` is set, so a tap on the accelerator keeps ACC alive (the integrator
 freezes and resumes on lift-off). **Brake still disengages.** See [Safety Model](Safety-Model).
+
+## "My comma 3X didn't turn on when I started driving" (known issue, comma 3X only)
+
+On a **comma 3X**, if the device shut itself down while the car stayed awake (Sentry or Camp mode, charging,
+preconditioning, or after Power Off in the device settings), it may not boot when you shift into Drive: this fork's
+wake-on-CAN logic keeps the panda's boot trigger asserted while the car is awake, so the Drive shift does not register
+as a new wake event. It recovers once the car goes fully to sleep and wakes again, or after you reconnect the device.
+The **comma 4** is not affected (its panda resets into a boot kick on any CAN activity after a shutdown).

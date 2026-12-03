@@ -14,8 +14,8 @@ smoothly to openpilot's path when you relax — as long as you didn't push hard 
 
 ## Requirements
 
-- **comma 3X** on **AGNOS ≥ 18.4**. (On older AGNOS the on-device build hits toolchain walls — flash
-  AGNOS first.)
+- A **comma 4** (the primary development device) or a comma 3X, on **AGNOS 20.6** (the version this build pins; an older device prompts to update before it will start). The build
+  needs that OS, not just asks for it: AGNOS 20 took over parts of the system the older build managed itself.
 - An **angle-control Tesla** (Model 3 / Model Y). Every supported Tesla uses angle steering control, so
   the angle-control requirement is satisfied for all of them. The feature is brand-guarded
   (`CP.brand == 'tesla'`) and does nothing on other cars.
@@ -31,7 +31,11 @@ the device, pointing it at this fork's repository and the `vtb-port` branch.
 
 ### UI toggle
 
-**Settings → Vehicle → (Tesla brand page) → Cooperative Steering.**
+- **comma 4:** **Settings → tesla → cooperative steering** (the tesla button appears once a Tesla has been
+  recognized).
+- **comma 3X:** **Settings → Vehicle → (Tesla brand page) → Cooperative Steering.**
+- **Remotely, either device:** the **sunnylink** settings page, **Vehicle → Tesla Settings**. The page only
+  greys the setting out while driving; the device itself applies a change at the next drive either way.
 
 The on-screen description reads:
 
@@ -55,8 +59,8 @@ your torque behaves as plain steer-override/disengage, not a bounded nudge.
 The toggle writes the `TeslaCoopSteering` param (BOOL, default `0`). You can also set it directly:
 
 ```bash
-python /data/openpilot/common/params.py TeslaCoopSteering 1   # enable
-python /data/openpilot/common/params.py TeslaCoopSteering     # read back
+python /data/openpilot/openpilot/common/params.py TeslaCoopSteering 1   # enable
+python /data/openpilot/openpilot/common/params.py TeslaCoopSteering     # read back
 ```
 
 See [Parameters & Constants](Parameters-and-Constants) for the full param list, including the MADS

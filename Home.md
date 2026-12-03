@@ -33,7 +33,7 @@ on, and what it feels like.
 
 ## Requirements
 
-- A **comma 3X** running **AGNOS ≥ 18.4**.
+- A **comma 4** (the primary development device) or a comma 3X, running **AGNOS 20.6** (the version this build pins; an older device prompts to update before it will start).
 - An **angle-control Tesla** (Model 3 / Model Y). Tesla-only; no-ops on other brands.
 
 ## Canonical reference

@@ -9,18 +9,24 @@ desync fix that eliminated the "TAKE CONTROL IMMEDIATELY" storms.
 Tap the Tesla infotainment touchscreen with **N simultaneous fingers** to toggle MADS lateral
 engagement. The number of touch points is decoded from the infotainment multi-touch signal on CAN and
 compared against a configured threshold. The setting is a four-way choice: **Off, 3 Finger, 4 Finger,
-or 5 Finger** (default 5 — a high count avoids accidental toggles from map-zoom or climate gestures).
+or 5 Finger** (default **Off**; **5 recommended** — a high count avoids accidental toggles from map-zoom
+or climate gestures).
 **Off** disables the gesture entirely.
 
-Set it at **Settings → Vehicle → (Tesla) → MADS Screen Button** (offroad-gated), a four-way button
+Set it at **Settings → tesla → mads screen button** on the comma 4 (shown as 3+ / 4+ / 5+ fingers; Off sits behind a
+slide-to-confirm), **Settings → Vehicle → (Tesla) → MADS Screen Button** on the comma 3X, or on the sunnylink
+settings page (offroad-gated), a four-way button
 picker that writes the `TeslaMadsScreenButton` param. The setting only appears on cars wired with the
 deprecated Tesla harness, i.e. when `TeslaFlagsSP.HAS_VEHICLE_BUS` is set — the multi-touch signal only
 exists on the VEHICLE bus.
 
 **The param stores an enum ordinal, not a finger count.** `MadsScreenButtonType` is `0` = Off,
-`1` = 3 Finger, `2` = 4 Finger, `3` = 5 Finger, so the **default value `3` means a FIVE-finger press**,
-not a three-finger one. Like the coop-steering toggle, the setting is read at car-init, so a change
-re-keys on the **next offroad → onroad cycle** (a Park→Drive / ignition cycle), not live.
+`1` = 3 Finger, `2` = 4 Finger, `3` = 5 Finger, so **the value `3` means a FIVE-finger press**, not a
+three-finger one. A fresh install defaults to `0` (Off); an install that predates the setting is seeded
+`1` (3 Finger) by upstream's params migration. Like the coop-steering toggle, the setting is read at car-init, so a change
+re-keys on the **next offroad → onroad cycle**, not live. With this fork's gear-based ignition the device goes
+offroad in **Park with the seatbelt unbuckled or a door open** (Park while belted stays onroad), so the cycle is:
+Park, unbuckle (or open the door), then Drive.
 
 ## The bug: a finger-count desync
 
@@ -58,10 +64,10 @@ Two changes make both layers read the *same* noisy count with the *same* rule:
 
    | Setting | `TeslaFlagsSP` (openpilot) | `TeslaSafetyFlagsSP` (panda `safetyParam`) |
    | --- | --- | --- |
-   | Off (`0`) | none set | none set |
+   | Off (`0`, default) | none set | none set |
    | 3 Finger (`1`) | `MADS_SCREEN_BUTTON_3_FINGER` (4) | `MADS_SCREEN_BUTTON_3_FINGER` (2) |
    | 4 Finger (`2`) | `MADS_SCREEN_BUTTON_4_FINGER` (8) | `MADS_SCREEN_BUTTON_4_FINGER` (4) |
-   | 5 Finger (`3`, default) | `MADS_SCREEN_BUTTON_5_FINGER` (16) | `MADS_SCREEN_BUTTON_5_FINGER` (8) |
+   | 5 Finger (`3`, recommended) | `MADS_SCREEN_BUTTON_5_FINGER` (16) | `MADS_SCREEN_BUTTON_5_FINGER` (8) |
 
    *No bit set* is not "fall back to 3" — it encodes **Off**, and the panda then holds the MADS button
    `UNAVAILABLE` so no screen tap can toggle lateral.
