@@ -119,8 +119,11 @@ holding_torque = self.angle_override / torque_to_angle   if |vEgo| > 0.1 else 0
 ```
 
 "If the current `angle_override` were a steady driver nudge, how much torque would that be?" — the
-inverse of the gain. Below 0.1 m/s the gain is huge and noisy, so holding torque is forced to zero and
-any release immediately unwinds the override.
+inverse of the gain. Below 0.1 m/s holding torque is taken as zero (a stopped car has no self-aligning
+torque), so a released override is **held** where the driver left it rather than unwound; it unwinds once the
+car moves, geometrically with τ = k/125 ≈ 1.44 s below ~3.3 m/s (where the STEER_ANGLE_MAX clamp pins k at
+180 °/Nm). The gain itself stays finite at 0 m/s (`max(1, vEgo)` plus that clamp), so this is behavior, not a
+numerical guard.
 
 **3.7 Dual-gain rate limit.** Per-frame angle deltas are bounded by how far the current torque is from
 the holding torque, with separate away-from-center and centering gains
