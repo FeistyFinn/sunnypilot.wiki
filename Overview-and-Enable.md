@@ -14,8 +14,10 @@ smoothly to openpilot's path when you relax — as long as you didn't push hard 
 
 ## Requirements
 
-- A **comma 4** (the primary development device) or a comma 3X, on **AGNOS 20.6** (the version this build pins; an older device prompts to update before it will start). The build
-  needs that OS, not just asks for it: AGNOS 20 took over parts of the system the older build managed itself.
+- A **comma 4** (the primary development device) or a comma 3X, on **AGNOS 20.8-sunnypilot.1** (sunnypilot's own AGNOS build — the version this build pins in `launch_env.sh`; a device
+  on any other version, older or comma's stock 20.8, prompts to update before it will start: the launcher accepts only
+  the exact pinned version). The code itself needs AGNOS 20 or newer, not just asks for it: AGNOS 20 took over parts of
+  the system the older build managed itself.
 - An **angle-control Tesla** (Model 3 / Model Y). Every supported Tesla uses angle steering control, so
   the angle-control requirement is satisfied for all of them. The feature is brand-guarded
   (`CP.brand == 'tesla'`) and does nothing on other cars.

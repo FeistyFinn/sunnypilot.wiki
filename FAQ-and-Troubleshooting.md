@@ -13,8 +13,15 @@ The enable flag is read **once at car-init**, and the toggle is offroad-gated. T
   VTB is not active and your torque behaves as plain steer-override/disengage, not a bounded nudge.
 - **Wrong car / brand.** The feature is Tesla-only and brand-guarded (`CP.brand == 'tesla'`); setting
   the param on a non-Tesla does nothing.
-- **AGNOS too old.** This build needs **AGNOS 20.6**. An older device shows an update prompt at boot and
-  does not start openpilot until the OS is updated.
+- **Wrong AGNOS version.** This build needs the AGNOS version pinned in `launch_env.sh` — currently
+  **AGNOS 20.8-sunnypilot.1**, sunnypilot's own build. A device on any other version (older, or comma's stock
+  20.8) shows an update prompt at boot and does not start openpilot until the OS is updated.
+
+## "After updating, the training guide came back and openpilot won't start"
+
+**Expected once.** This build carries upstream's new training guide (training version `2`), so a device
+that completed the older guide shows it again after the update. openpilot does not go onroad until the
+guide is finished: tap through it on the device screen. It cannot be completed remotely.
 
 ## "It disengaged when I nudged firmly"
 
