@@ -84,6 +84,26 @@ so changing J changes the logged telemetry, not how the car steers. See
 No — `longitudinal_allowed_on_gas` is set, so a tap on the accelerator keeps ACC alive (the integrator
 freezes and resumes on lift-off). **Brake still disengages.** See [Safety Model](Safety-Model).
 
+## "Jetlink unavailable: …" offroad alert
+
+The big-model link is set but cannot run, and the alert says why: jetlink's Wi-Fi link (disabled in this build), a
+device other than a comma 4, a custom (tinygrad) driving model, or a reason of jetlink's own. The small model keeps
+driving. See [Big Model via Jetlink](Big-Model-via-Jetlink#troubleshooting).
+
+## "The jetlink link switched from iOS device to USB"
+
+**Expected.** The comma's Wi-Fi network uses jetlink's iOS link subnet, which the iOS device link puts on the USB
+cable, so the two would clash. While parked, the comma switched the link to USB. Connect the comma to a different
+Wi-Fi network before choosing the iOS device link again. See
+[iOS device link and Wi-Fi](Big-Model-via-Jetlink#ios-device-link-and-wi-fi).
+
+## "Big Model Link Lost" disengaged me
+
+**Expected with jetlink on.** The host running the big model lagged or went away (an app sent to the background, a
+locked iOS device, a hot host, the cable) while openpilot or MADS was steering, so this fork disengaged. Until the
+disengage completes (3 s) the restarted small model steers, and on a curve it can run wide: take over at the alert.
+Re-engage after a few seconds. See [Big Model via Jetlink](Big-Model-via-Jetlink#safety-behavior).
+
 ## "My comma 3X didn't turn on when I started driving" (known issue, comma 3X only)
 
 On a **comma 3X**, if the device shut itself down while the car stayed awake (Sentry or Camp mode, charging,

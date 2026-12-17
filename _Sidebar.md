@@ -5,6 +5,7 @@
 **Using it**
 - [Overview & Enable](Overview-and-Enable)
 - [MADS Finger Engagement](MADS-Finger-Engagement)
+- [Big Model via Jetlink](Big-Model-via-Jetlink)
 - [FAQ & Troubleshooting](FAQ-and-Troubleshooting)
 
 **Under the hood**

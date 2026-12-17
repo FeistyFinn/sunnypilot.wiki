@@ -21,6 +21,8 @@ on, and what it feels like.
 **Using it**
 - [Overview & Enable](Overview-and-Enable) — requirements, the UI toggle, and the by-feel behavior.
 - [MADS Finger Engagement](MADS-Finger-Engagement) — tap-to-engage with a configurable finger count.
+- [Big Model via Jetlink](Big-Model-via-Jetlink) — experimental, comma 4 only: openpilot's big driving model on a
+  supported iOS device or a Mac over USB, and what happens when the link drops.
 - [FAQ & Troubleshooting](FAQ-and-Troubleshooting) — symptoms, causes, and fixes.
 
 **Under the hood**

@@ -67,6 +67,26 @@ blends, gas blends — **brake still disengages.**
   Autopilot-enabled / autopark states don't spuriously disengage. Loosens no bound. (Contributed by Amy
   Jeanes; lands as its own PR.)
 
+## Big model via jetlink: link loss
+
+With the experimental [jetlink](Big-Model-via-Jetlink) link on (comma 4 only, off by default), the driving model can
+run on a host plugged into the comma's USB-C port. That changes what computes the plan, not the bounds above: every
+command still passes the same panda checks. What the fork adds is a software disengage path for the link itself:
+
+- **Link loss while in control.** If the link drops or lags while openpilot **or MADS steering** is in control,
+  selfdrived raises **Big Model Link Lost**: a 3 s soft disable of openpilot and of MADS. A paused MADS ends at once,
+  with a refusal alert and its sound. Engaging is refused until about 5 s after the loss, counted from the hand-back
+  and not from the end of the soft disable, while the restarted small model refills its history.
+- **The restarted small model steers during the soft disable.** For those 3 s, the commands come from the small model
+  restarted from an empty history. On a curve it starts out commanding far less turn than the curve needs, so the car
+  can straighten and run wide for a second or two; the bounds above still hold, but this is not the gentle hand-over
+  of an ordinary soft disable. Take over at the alert.
+- **Take-over only while disengaged.** The big model takes over only while nothing is in control as the driving model
+  last saw it. An engagement within the same fraction of a second can still catch the switch; it is not disengaged
+  for it, and the big model steers from its first frames.
+- **No remote switch.** The comma refuses the Jetlink settings over sunnylink, and none of them is backed up, so
+  neither a remote write nor a settings restore can change the link mid-drive.
+
 ## Test coverage
 
 Guaranteed by `opendbc/safety/tests/test_tesla.py`:

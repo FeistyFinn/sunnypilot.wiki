@@ -17,6 +17,13 @@ directly with `python /data/openpilot/openpilot/common/params.py <Key> <value>`.
 
 The three settings above it are read **once at car-init**, so changes take effect on the next ignition / drive cycle, not live.
 
+### Big model via jetlink
+
+| Param | Type | Default | Gating | Effect |
+| --- | --- | --- | --- | --- |
+| `JetlinkLink` | int enum (0 / 1 / 2) | `0` (off) | offroad-only, on the comma 4's jetlink panel (Settings → jetlink); refused over sunnylink | `0` off, `1` usb, `2` iOS device. `3` (jetlink's Wi-Fi link) is refused and reads as off. Read **live**: a change while driving hands the big model back, which is why the panel is offroad-locked and sunnylink cannot write it. Stored `PERSISTENT`, **not** BACKUP, so a settings restore leaves it as it was. See [Big Model via Jetlink](Big-Model-via-Jetlink). |
+| `JetlinkSpec`, `JetlinkProgress`, `JetlinkFetch` | JSON | none | written by jetlink; refused over sunnylink | jetlink's own state. Do not edit. |
+
 ## Algorithm constants (`coop_steering.py`)
 
 | Constant | Value | Unit | Meaning |
