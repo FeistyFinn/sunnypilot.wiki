@@ -55,7 +55,7 @@ Every setting above except `TeslaVtbHud` is read **once at car-init**, so change
 | 4 | `MADS_SCREEN_BUTTON_3_FINGER` | MADS screen button armed with a 3-touch-point floor. |
 | 8 | `MADS_SCREEN_BUTTON_4_FINGER` | MADS screen button armed with a 4-touch-point floor. |
 | 16 | `MADS_SCREEN_BUTTON_5_FINGER` | MADS screen button armed with a 5-touch-point floor. |
-| 32 | *(retired)* | Earlier inertia-mode bit. **Do not reuse.** |
+| 32 / 64 | *(free)* | Briefly held the retired inertia-comp bits; upstream's next allocations, so VTB bits stay at 1<<16 and up. |
 | 65536 (1<<16) | `HAS_SWC_STATUS` | The steering-wheel switches (`VCLEFT_switchStatus`, 0x3C2) are on the VEHICLE bus. |
 | 131072 (1<<17) | `TILT_LEFT_PERSONALITY` | Right scroll wheel tilt left = Driving Personality. |
 | 262144 (1<<18) | `TILT_LEFT_MADS` | Right scroll wheel tilt left = MADS. |

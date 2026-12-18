@@ -50,13 +50,13 @@ blends, gas blends — **brake still disengages.**
 
 ## What changed vs upstream, and why it's defensible
 
-- **Removed the `DI_systemStatus` (0x118) RX-check** that read a multi-bit accelerator-pedal magnitude,
-  **replacing it with a single `DI_accelPedalPressed` bit** on the already-RX-checked `DI_speed`
-  (0x257). `DI_speed` is mandatory for the lateral safety math, counter- and quality-flag-checked at
-  50 Hz, and a binary pressed/not-pressed flag is less ambiguous than a magnitude+threshold. The
-  gas-override gate is a one-time init flag, so a boolean is sufficient. Net: one fewer independent
-  RX-checked message and one fewer signal to validate, same behavioral envelope. (`DI_systemStatus`
-  remains in the DBC and is still parsed for gear/shifter.)
+- **The gas pedal is upstream's signal again.** An earlier revision replaced the `DI_systemStatus`
+  (0x118) RX check with a single `DI_accelPedalPressed` bit on `DI_speed` (0x257). On a Model 3 that
+  bit stays set with the pedal at zero travel, so openpilot saw a gas override the driver never made
+  (under openpilot longitudinal: a frozen long integrator, and a brake tap ending MADS as if both pedals
+  were pressed). Reverted: openpilot and the panda both read `DI_accelPedalPos > 0` from
+  `DI_systemStatus`, RX checked in every Tesla RX table, exactly as upstream. A cross-layer test feeds
+  both the same recorded frames.
 - **Added the 5.0 Nm torsion-bar disengage path** and a MISRA C:2012 fix to its decode. It only *adds* a
   disengage trigger to the OR-chain, so the set of states in which lateral stays engaged is a **strict
   subset** of upstream's — strictly safer, and trivially defensible.
@@ -66,6 +66,15 @@ blends, gas blends — **brake still disengages.**
 - **`autopark → summon` rename** + broadened stock-steering detection (`!= NONE`), so
   Autopilot-enabled / autopark states don't spuriously disengage. Loosens no bound. (Contributed by Amy
   Jeanes; lands as its own PR.)
+- **Right scroll-wheel tilt as a MADS button** (see [Parameters and Constants](Parameters-and-Constants)). With a
+  tilt mapped to MADS the panda reads `VCLEFT_switchStatus` (0x3C2, mux 1 only) on the vehicle bus and RX checks it
+  (20 Hz): armed only when the car start saw the vehicle bus and a MADS tilt bit is set in the safety param. A 0x3C2
+  lag over 1 s exits controls, longitudinal included. The panda's MADS button is the screen level OR the tilt level,
+  and openpilot's car state combines them the same way.
+- **The MADS screen-button match is a floor** (`>=` the configured finger count) where upstream matches exactly.
+- **Ignition (`ignition.h`).** CAN ignition follows the gear (`DI_gear` on 0x118: R/N/D on; Park with the seatbelt
+  unbuckled or a door open off). The vehicle power state on 0x221, which upstream reads as ignition, only sets
+  `wake_on_can`: the panda firmware wakes the device while the car's low-voltage power is on.
 
 ## Big model via jetlink: link loss
 
@@ -102,11 +111,16 @@ Guaranteed by `opendbc/safety/tests/test_tesla.py`:
 - **`test_autopark_summon_while_enabled` / `test_autopark_summon_behavior`** — the summon-active TX block
   and the autopark / Autopilot-enabled states (the `autopark → summon` change above).
 
-Run the safety suite (and the algorithm suite) from inside the submodule before driving a changed build:
+The scroll-wheel tilt's panda tests (the 0x3C2 RX table per safety param, the lag that exits controls, the two-source
+button level) live in `opendbc/safety/tests/test_tesla_vtb.py`.
+
+Run the safety suites (and the algorithm suite) from inside the submodule before driving a changed build. The
+directory form also runs the tilt tests, openpilot's car-state twin of the MADS button and the gas lockstep test:
 
 ```bash
-cd opendbc_repo && pytest opendbc/safety/tests/test_tesla.py \
-                          opendbc/sunnypilot/car/tesla/tests/test_coop_steering.py
+cd opendbc_repo && pytest opendbc/safety/tests/ \
+                          opendbc/sunnypilot/car/tesla/tests/ \
+                          opendbc/car/tesla/tests/
 ```
 
 > A disengage near ~2.5 Nm (hands-on) or on a fast flick (EAC) is **expected** — that is the steering

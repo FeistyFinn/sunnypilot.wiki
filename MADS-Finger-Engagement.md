@@ -106,7 +106,9 @@ Wheel Tilt Right**; params `TeslaRightScrollTiltLeft` / `TeslaRightScrollTiltRig
   second press.
 - With a tilt set to MADS the panda also watches the steering-wheel switch signal. If it stops for more than a second,
   openpilot disengages completely, steering and speed control both.
-- With a tilt set to MADS, MADS stays toggleable when the screen button is Off.
+- With a tilt set to MADS, MADS stays toggleable when the screen button is Off, on a car whose vehicle bus carries
+  the steering-wheel switches (the same condition as the tilt itself). The settings pages and sunnylink judge this
+  the same way, from what the last drive's start detected.
 - **Moving the last MADS button off MADS.** With the screen button Off, setting the last tilt that is on MADS to Off or
   Driving Personality leaves MADS with no button. The next drive then forces Steering Mode on Brake to Disengage and
   Unified Engagement Mode on, and setting the tilt back to MADS does not restore your previous MADS settings (the same
