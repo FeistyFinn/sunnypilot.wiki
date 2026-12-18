@@ -42,6 +42,14 @@ revoked it. With the finger-count fix in place this should not happen; if it doe
   threaded via `safetyParam`). See [MADS Finger Engagement](MADS-Finger-Engagement).
 - Treat any storm as an abort: take the wheel and stop; don't keep driving through it.
 
+## "My driving personality changes by itself"
+
+**Fixed in this build.** Older builds treated *accelerator + scroll wheel* as a gap-adjust button, and the signal they
+read reports any scroll-wheel activity, rolling included: rolling the set speed with the accelerator still pressed
+stepped the personality (from aggressive, one step lands on relaxed). Now only a right scroll-wheel tilt set to
+Driving Personality steps it, besides the settings toggle and sunnylink. See
+[MADS Finger Engagement](MADS-Finger-Engagement#steering-wheel-tilt-buttons).
+
 ## "There's no chime when it engages"
 
 **Normal.** VTB has no engage/override chime or on-screen alert of its own. The only sound you may hear

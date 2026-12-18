@@ -12,10 +12,11 @@ directly with `python /data/openpilot/openpilot/common/params.py <Key> <value>`.
 | --- | --- | --- | --- | --- |
 | `TeslaCoopSteering` | bool | `0` | offroad-only toggle | Master enable. Sets `CP_SP.flags COOP_STEERING` (bit 2) at car-init. |
 | `TeslaMadsScreenButton` | int enum (0 / 1 / 2 / 3) | `0` (Off) on a fresh install; an existing Tesla install with the param unset is migrated to `1` (3 Finger). **Set it explicitly** — `3` is **5 fingers** | offroad-only, only shown when `HAS_VEHICLE_BUS` is set | MADS screen-button gesture. Holds a `MadsScreenButtonType` **ordinal, not a finger count**: `0` = Off, `1` = 3 Finger, `2` = 4 Finger, `3` = 5 Finger. Stored `PERSISTENT \| BACKUP`. Threaded to both `CP_SP.flags` and `CP_SP.safetyParam` (see [MADS](MADS-Finger-Engagement)). |
+| `TeslaRightScrollTiltLeft` / `TeslaRightScrollTiltRight` | int enum (0 / 1 / 2) | `1` (Driving Personality) / `2` (MADS) | offroad-only, on the sunnylink settings page; shown like `TeslaMadsScreenButton`; acts only when the car start sees the steering-wheel switches on the VEHICLE bus; `2` acts only with MADS on | What tilting the right scroll wheel left / right does: `0` = Off, `1` = Driving Personality (a gap-adjust button press; openpilot longitudinal only), `2` = MADS (a second MADS button, threaded to both `CP_SP.flags` and `CP_SP.safetyParam`). Stored `PERSISTENT \| BACKUP`. See [MADS](MADS-Finger-Engagement#steering-wheel-tilt-buttons). |
 | `TeslaCoopSteeringInertiaJ` | float | `0.08` | offroad-only; on the sunnylink page under advanced settings, 0.05–0.15 | Scales the **logged** inertia feed-forward only (**shadow-only, never steers**). Hard-clamped to `0.15`. See [Inertia-Comp & Tuning](Inertia-Comp-and-Tuning). |
 | `TeslaVtbHud` | bool | `0` | none (display only) | comma 4 only: the small onroad VTB readout (mode, J, fit progress, MADS finger minimum), shown on drives with cooperative steering enabled. |
 
-The three settings above it are read **once at car-init**, so changes take effect on the next ignition / drive cycle, not live.
+Every setting above except `TeslaVtbHud` is read **once at car-init**, so changes take effect on the next ignition / drive cycle, not live.
 
 ### Big model via jetlink
 
@@ -55,6 +56,11 @@ The three settings above it are read **once at car-init**, so changes take effec
 | 8 | `MADS_SCREEN_BUTTON_4_FINGER` | MADS screen button armed with a 4-touch-point floor. |
 | 16 | `MADS_SCREEN_BUTTON_5_FINGER` | MADS screen button armed with a 5-touch-point floor. |
 | 32 | *(retired)* | Earlier inertia-mode bit. **Do not reuse.** |
+| 65536 (1<<16) | `HAS_SWC_STATUS` | The steering-wheel switches (`VCLEFT_switchStatus`, 0x3C2) are on the VEHICLE bus. |
+| 131072 (1<<17) | `TILT_LEFT_PERSONALITY` | Right scroll wheel tilt left = Driving Personality. |
+| 262144 (1<<18) | `TILT_LEFT_MADS` | Right scroll wheel tilt left = MADS. |
+| 524288 (1<<19) | `TILT_RIGHT_PERSONALITY` | Right scroll wheel tilt right = Driving Personality. |
+| 1048576 (1<<20) | `TILT_RIGHT_MADS` | Right scroll wheel tilt right = MADS. |
 
 Bit 4 briefly held the retired `COOP_STEERING_INERTIA_COMP` and was marked "do not reuse"; that is
 superseded — it is **deliberately reclaimed** for `MADS_SCREEN_BUTTON_3_FINGER`. Safe because
@@ -69,6 +75,11 @@ older logs.
 | 2 | `MADS_SCREEN_BUTTON_3_FINGER` | Panda MADS touch-point floor = 3. |
 | 4 | `MADS_SCREEN_BUTTON_4_FINGER` | Panda MADS touch-point floor = 4. |
 | 8 | `MADS_SCREEN_BUTTON_5_FINGER` | Panda MADS touch-point floor = 5. |
+| 4096 (0x1000) | `MADS_TILT_LEFT` | Right scroll wheel tilt left is a panda MADS button. |
+| 8192 (0x2000) | `MADS_TILT_RIGHT` | Right scroll wheel tilt right is a panda MADS button. |
+
+The tilt bits are deliberately high: the next bits up are the ones upstream allocates next, and a collision would be
+silent.
 
 ### MADS screen-button encoding
 

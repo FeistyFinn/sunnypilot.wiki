@@ -1,8 +1,9 @@
 # MADS Finger Engagement
 
 MADS (Modular Assistive Driving System) lets you toggle steering engagement by tapping the
-infotainment screen with a number of fingers. This page covers the configurable finger count and the
-desync fix that eliminated the "TAKE CONTROL IMMEDIATELY" storms.
+infotainment screen with a number of fingers, or by tilting the right scroll wheel. This page covers the configurable
+finger count, the desync fix that eliminated the "TAKE CONTROL IMMEDIATELY" storms, and the
+[steering-wheel tilt buttons](#steering-wheel-tilt-buttons).
 
 ## What it is
 
@@ -83,6 +84,40 @@ Two changes make both layers read the *same* noisy count with the *same* rule:
 
 The net effect: 4- and 5-finger toggles engage cleanly (typically ~30–80 ms grant latency) and below-N
 taps are inert, with no mismatch storms.
+
+## Steering-wheel tilt buttons
+
+The right scroll wheel on the steering wheel also tilts left and right. Each tilt direction can work as a button,
+chosen on the sunnylink settings page (Vehicle → Tesla Settings → **Right Scroll Wheel Tilt Left** / **Right Scroll
+Wheel Tilt Right**; params `TeslaRightScrollTiltLeft` / `TeslaRightScrollTiltRight`):
+
+| Setting | What the tilt does |
+| --- | --- |
+| Off (`0`) | Nothing in openpilot. With the screen button Off too, see the note below. |
+| Driving Personality (`1`, the default for tilt left) | Cycles the driving personality, like a distance button. Needs openpilot longitudinal control. |
+| MADS (`2`, the default for tilt right) | Toggles MADS, like the multi-finger screen gesture. Only while MADS is on. |
+
+- Like the screen button, the tilts are read from the VEHICLE bus, so they need the deprecated Tesla harness, and they
+  are read at car-init: a change takes effect on the next offroad → onroad cycle.
+- The car still does its own action for the tilt.
+- A tilt set to MADS is a second MADS button **on both sides**, with the same lockstep as the finger count: openpilot
+  and the panda each treat the MADS button as pressed while the screen gesture or a MADS tilt is held, so they agree on
+  every toggle. Both directions on MADS act as one button: moving straight from one direction to the other is not a
+  second press.
+- With a tilt set to MADS the panda also watches the steering-wheel switch signal. If it stops for more than a second,
+  openpilot disengages completely, steering and speed control both.
+- With a tilt set to MADS, MADS stays toggleable when the screen button is Off.
+- **Moving the last MADS button off MADS.** With the screen button Off, setting the last tilt that is on MADS to Off or
+  Driving Personality leaves MADS with no button. The next drive then forces Steering Mode on Brake to Disengage and
+  Unified Engagement Mode on, and setting the tilt back to MADS does not restore your previous MADS settings (the same
+  as turning the screen button Off with no tilt on MADS).
+- With MADS turned off, a tilt set to MADS does nothing, and the panda does not watch the steering-wheel switch signal
+  for it.
+
+**Why it replaced the old scroll-wheel shortcut.** Earlier builds treated *accelerator + scroll wheel* as a
+gap-adjust button. The signal that shortcut read reports any scroll-wheel activity, rolling included, so rolling the
+set speed with the accelerator still pressed stepped the driving personality (from aggressive, one step lands on
+relaxed). The shortcut is gone: the tilt buttons read the switch positions themselves.
 
 ## Grant / storm / timeout semantics
 
