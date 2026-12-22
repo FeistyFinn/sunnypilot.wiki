@@ -78,7 +78,7 @@ blends, gas blends — **brake still disengages.**
 
 ## Big model via jetlink: link loss
 
-With the experimental [jetlink](Big-Model-via-Jetlink) link on (comma 4 only, off by default), the driving model can
+With the experimental [jetlink](Big-Model-via-Jetlink) link on (comma 4 only, iOS device link by default), the driving model can
 run on a host plugged into the comma's USB-C port. That changes what computes the plan, not the bounds above: every
 command still passes the same panda checks. What the fork adds is a software disengage path for the link itself:
 
